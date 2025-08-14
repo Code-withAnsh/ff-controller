@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Free Fire MAX Controller</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        #joystick-area {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            background-color: rgba(0,0,0,0.1);
+            border-radius: 50%;
+            touch-action: none;
+        }
+        
+        #joystick {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background-color: rgba(0,0,0,0.5);
+            border-radius: 50%;
+            top: 50px;
+            left: 50px;
+        }
+        
+        .active-button {
+            background-color: rgba(0, 200, 0, 0.7) !important;
+            transform: scale(0.95);
+        }
+        
+        #qr-code-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        /* Prevent text selection when tapping buttons */
+        * {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Connection Section -->
+        <div id="connection-section" class="bg-gray-800 rounded-lg p-6 mb-6 max-w-md mx-auto">
+            <h1 class="text-2xl font-bold text-center mb-4">Free Fire MAX Controller</h1>
+            
+            <div id="mode-selector" class="mb-6">
+                <h2 class="text-lg font-semibold mb-3">Select Mode:</h2>
+                <div class="flex space-x-4">
+                    <button id="controller-btn" class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 px-4 rounded-lg">
+                        Use as Controller
+                    </button>
+                    <button id="host-btn" class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 px-4 rounded-lg">
+                        Host on Computer
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Host Section (initially hidden) -->
+            <div id="host-section" class="hidden">
+                <h2 class="text-lg font-semibold mb-3">Computer Setup</h2>
+                <ol class="list-decimal pl-5 space-y-2 mb-4">
+                    <li>Open Free Fire MAX in windowed mode on your Mac</li>
+                    <li>Click "Start Server" below</li>
+                    <li>Use the displayed local IP address (like 192.168.x.x)</li>
+                    <li>On your phone, enter: http://[your-computer-ip]:8080</li>
+                    <li>Make sure both devices are on same WiFi network</li>
+                </ol>
+                
+                <div class="flex flex-col items-center">
+                    <button id="start-server-btn" class="bg-blue-600 hover:bg-blue-700 py-2 px-6 rounded-lg mb-4">
+                        Start Server
+                    </button>
+                    
+                    <div id="qr-code-container" class="hidden mb-4">
+                        <p class="text-black text-center mb-2">Scan with your phone</p>
+                        <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/b2650142-0d44-49b6-8a9e-8ad848d055fc.png" alt="QR code to connect to controller web app" id="qr-code" class="mx-auto">
+                    </div>
+                    
+                    <div id="connection-url" class="hidden bg-gray-700 p-3 rounded-lg text-center font-mono text-sm">
+                        <div class="font-semibold mb-1">Enter this on phone:</div>
+                        http://<span id="local-ip" class="text-green-400">192.168.x.x</span>:8080
+                        <div class="text-xs mt-1 text-gray-300">Both devices must be on same WiFi</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Controller Status (initially hidden) -->
+            <div id="conn-status" class="hidden mb-4 p-3 bg-gray-700 rounded-lg text-center">
+                <div id="status-text">Disconnected</div>
+            </div>
+        </div>
+        
+        <!-- Controller UI (initially hidden) -->
+        <div id="controller-ui" class="hidden">
+            <!-- Movement Controls -->
+            <div class="fixed bottom-28 left-6 z-10">
+                <div id="joystick-area">
+                    <div id="joystick"></div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="fixed bottom-28 right-6 z-10 flex flex-col space-y-4 items-end">
+                <button id="shoot-btn" class="w-16 h-16 bg-red-500 rounded-full opacity-70 flex items-center justify-center">
+                    <div class="w-10 h-10 rounded-full border-2 border-red-700"></div>
+                </button>
+                
+                <button id="jump-btn" class="w-16 h-16 bg-blue-500 rounded-full opacity-70 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                    </svg>
+                </button>
+                
+                <div class="flex space-x-4">
+                    <button id="reload-btn" class="w-12 h-12 bg-purple-500 rounded-full opacity-70 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                    <button id="crouch-btn" class="w-12 h-12 bg-yellow-500 rounded-full opacity-70 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Inventory Bar -->
+            <div class="fixed right-2 top-1/2 transform -translate-y-1/2 z-10 flex flex-col space-y-2">
+                <button class="inventory-btn w-12 h-12 bg-gray-800 rounded-lg border border-gray-600 flex items-center justify-center">1</button>
+                <button class="inventory-btn w-12 h-12 bg-gray-800 rounded-lg border border-gray-600 flex items-center justify-center">2</button>
+                <button class="inventory-btn w-12 h-12 bg-gray-800 rounded-lg border border-gray-600 flex items-center justify-center">3</button>
+                <button class="inventory-btn w-12 h-12 bg-gray-800 rounded-lg border border-gray-600 flex items-center justify-center">4</button>
+                <button class="inventory-btn w-12 h-12 bg-gray-800 rounded-lg border border-gray-600 flex items-center justify-center">5</button>
+            </div>
+            
+            <!-- Menu Button -->
+            <button id="menu-btn" class="fixed top-2 right-2 w-12 h-12 bg-gray-800 rounded-full opacity-70 flex items-center justify-center z-10">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Menu (initially hidden) -->
+        <div id="menu" class="fixed inset-0 bg-gray-900 bg-opacity-90 z-20 hidden flex items-center justify-center">
+            <div class="bg-gray-800 rounded-lg p-6 w-full max-w-sm">
+                <h2 class="text-xl font-bold mb-4">Controller Menu</h2>
+                <div class="space-y-3">
+                    <button id="disconnect-btn" class="w-full bg-red-600 hover:bg-red-700 py-2 px-4 rounded-lg">
+                        Disconnect
+                    </button>
+                    <button id="close-menu-btn" class="w-full bg-gray-700 hover:bg-gray-600 py-2 px-4 rounded-lg mt-2">
+                        Close Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Connection variables
+        let socket;
+        let connectionType;
+        let localIP = "192.168.1.1"; // Will be updated
+        let serverRunning = false;
+        
+        // Joystick variables
+        let joystickActive = false;
+        let joystickCenter = { x: 0, y: 0 };
+        let joystickCurrent = { x: 0, y: 0 };
+        
+        // DOM elements
+        const modeSelector = document.getElementById('mode-selector');
+        const controllerBtn = document.getElementById('controller-btn');
+        const hostBtn = document.getElementById('host-btn');
+        const hostSection = document.getElementById('host-section');
+        const controllerUI = document.getElementById('controller-ui');
+        const startServerBtn = document.getElementById('start-server-btn');
+        const qrCodeContainer = document.getElementById('qr-code-container');
+        const connectionUrl = document.getElementById('connection-url');
+        const connStatus = document.getElementById('conn-status');
+        const statusText = document.getElementById('status-text');
+        const menu = document.getElementById('menu');
+        const menuBtn = document.getElementById('menu-btn');
+        const disconnectBtn = document.getElementById('disconnect-btn');
+        const closeMenuBtn = document.getElementById('close-menu-btn');
+        const joystickArea = document.getElementById('joystick-area');
+        const joystick = document.getElementById('joystick');
+        
+        // Action buttons
+        const shootBtn = document.getElementById('shoot-btn');
+        const jumpBtn = document.getElementById('jump-btn');
+        const crouchBtn = document.getElementById('crouch-btn');
+        const reloadBtn = document.getElementById('reload-btn');
+        const inventoryBtns = document.querySelectorAll('.inventory-btn');
+        
+        // Event Listeners
+        controllerBtn.addEventListener('click', () => setupController());
+        hostBtn.addEventListener('click', () => setupHost());
+        startServerBtn.addEventListener('click', startServer);
+        menuBtn.addEventListener('click', () => menu.classList.remove('hidden'));
+        closeMenuBtn.addEventListener('click', () => menu.classList.add('hidden'));
+        disconnectBtn.addEventListener('click', disconnect);
+        
+        // Button event listeners with visual feedback
+        [shootBtn, jumpBtn, crouchBtn, reloadBtn, ...inventoryBtns].forEach(btn => {
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                btn.classList.add('active-button');
+                sendButtonPress(btn.id);
+            });
+            
+            btn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                btn.classList.remove('active-button');
+                sendButtonRelease(btn.id);
+            });
+            
+            btn.addEventListener('mousedown', () => {
+                btn.classList.add('active-button');
+                sendButtonPress(btn.id);
+            });
+            
+            btn.addEventListener('mouseup', () => {
+                btn.classList.remove('active-button');
+                sendButtonRelease(btn.id);
+            });
+            
+            btn.addEventListener('mouseleave', () => {
+                btn.classList.remove('active-button');
+                sendButtonRelease(btn.id);
+            });
+        });
+        
+        // Joystick setup
+        joystickArea.addEventListener('touchstart', handleJoystickStart);
+        joystickArea.addEventListener('touchmove', handleJoystickMove);
+        joystickArea.addEventListener('touchend', handleJoystickEnd);
+        
+        joystickArea.addEventListener('mousedown', handleJoystickStart);
+        document.addEventListener('mousemove', handleJoystickMove);
+        document.addEventListener('mouseup', handleJoystickEnd);
+        
+        // Set up as controller (mobile interface)
+        function setupController() {
+            connectionType = 'controller';
+            modeSelector.classList.add('hidden');
+            hostSection.classList.add('hidden');
+            
+            const url = prompt("Enter computer's local IP address with port 8080\nExample: http://192.168.1.100:8080\n(Find this IP in the host computer's app)");
+            if (!url) return;
+            
+            connectToServer(url);
+        }
+        
+        // Set up as host (computer interface)
+        function setupHost() {
+            connectionType = 'host';
+            modeSelector.classList.add('hidden');
+            hostSection.classList.remove('hidden');
+            
+            // Get local IP for display (this will be approximate)
+            getLocalIP().then(ip => {
+                localIP = ip;
+                document.getElementById('local-ip').textContent = ip;
+            });
+        }
+        
+        // Start the WebSocket server (simulated for this demo)
+        function startServer() {
+            serverRunning = true;
+            startServerBtn.disabled = true;
+            startServerBtn.textContent = "Server Running";
+            startServerBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            startServerBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+            
+            qrCodeContainer.classList.remove('hidden');
+            connectionUrl.classList.remove('hidden');
+            
+            // In a real implementation, we would start an actual WebSocket server here
+            updateStatus('Waiting for controller connection...', 'yellow');
+        }
+        
+        // Connect to the server (controller side)
+        function connectToServer(url) {
+            // Simulate WebSocket connection
+            updateStatus('Connecting to server...', 'yellow');
+            
+            setTimeout(() => {
+                // In a real implementation, this would be a WebSocket connection
+                // socket = new WebSocket(url);
+                
+                updateStatus('Connected to server', 'lightgreen');
+                controllerUI.classList.remove('hidden');
+                connectButtonsToKeyboard();
+            }, 1000);
+        }
+        
+        // Handle disconnecting
+        function disconnect() {
+            if (socket) {
+                // socket.close();
+            }
+            
+            controllerUI.classList.add('hidden');
+            hostSection.classList.add('hidden');
+            modeSelector.classList.remove('hidden');
+            menu.classList.add('hidden');
+            
+            updateStatus('Disconnected', 'red');
+            
+            if (connectionType === 'host') {
+                startServerBtn.disabled = false;
+                startServerBtn.textContent = "Start Server";
+                startServerBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+                startServerBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                qrCodeContainer.classList.add('hidden');
+                connectionUrl.classList.add('hidden');
+            }
+        }
+        
+        // Update connection status display
+        function updateStatus(text, color) {
+            statusText.textContent = text;
+            connStatus.style.backgroundColor = color;
+            connStatus.classList.remove('hidden');
+        }
+        
+        // Get local IP address (simplified for demo)
+        async function getLocalIP() {
+            try {
+                // In a real app, you would use WebRTC or a similar method to get local IP
+                return '192.168.1.' + Math.floor(Math.random() * 255);
+            } catch (e) {
+                return '192.168.x.x';
+            }
+        }
+        
+        // Joystick controls
+        function handleJoystickStart(e) {
+            e.preventDefault();
+            joystickActive = true;
+            
+            const rect = joystickArea.getBoundingClientRect();
+            joystickCenter = {
+                x: rect.left + rect.width / 2,
+                y: rect.top + rect.height / 2
+            };
+            
+            if (e.type === 'mousedown') {
+                joystickCurrent = {
+                    x: e.clientX,
+                    y: e.clientY
+                };
+            } else if (e.type === 'touchstart') {
+                joystickCurrent = {
+                    x: e.touches[0].clientX,
+                    y: e.touches[0].clientY
+                };
+            }
+            
+            updateJoystickPosition();
+        }
+        
+        function handleJoystickMove(e) {
+            if (!joystickActive) return;
+            e.preventDefault();
+            
+            if (e.type === 'mousemove') {
+                joystickCurrent = {
+                    x: e.clientX,
+                    y: e.clientY
+                };
+            } else if (e.type === 'touchmove') {
+                joystickCurrent = {
+                    x: e.touches[0].clientX,
+                    y: e.touches[0].clientY
+                };
+            }
+            
+            updateJoystickPosition();
+        }
+        
+        function handleJoystickEnd(e) {
+            if (!joystickActive) return;
+            e.preventDefault();
+            
+            joystickActive = false;
+            joystickCurrent = { x: joystickCenter.x, y: joystickCenter.y };
+            joystick.style.transform = 'translate(0, 0)';
+            
+            // Send neutral joystick position
+            sendJoystick(0, 0);
+        }
+        
+        function updateJoystickPosition() {
+            const x = joystickCurrent.x - joystickCenter.x;
+            const y = joystickCurrent.y - joystickCenter.y;
+            
+            const distance = Math.min(Math.sqrt(x * x + y * y), 75); // Limit to joystick area
+            const angle = Math.atan2(y, x);
+            
+            const limitedX = Math.cos(angle) * distance;
+            const limitedY = Math.sin(angle) * distance;
+            
+            joystick.style.transform = `translate(${limitedX}px, ${limitedY}px)`;
+            
+            // Normalize values to -1 to 1 range
+            const nx = limitedX / 75;
+            const ny = limitedY / 75;
+            
+            sendJoystick(nx, ny);
+        }
+        
+        // Send joystick data to server
+        function sendJoystick(x, y) {
+            // In a real implementation, send via WebSocket
+            console.log(`Joystick: X=${x.toFixed(2)}, Y=${y.toFixed(2)}`);
+        }
+        
+        // Send button press to server
+        function sendButtonPress(buttonId) {
+            // In a real implementation, send via WebSocket
+            console.log(`Button pressed: ${buttonId}`);
+            
+            // Map to keyboard events in the host
+            let key;
+            switch(buttonId) {
+                case 'shoot-btn': key = 'Space'; break;
+                case 'jump-btn': key = ' '; break;
+                case 'crouch-btn': key = 'c'; break;
+                case 'reload-btn': key = 'r'; break;
+                case 'inventory-btn': 
+                    // For inventory buttons, use numbers 1-5
+                    const index = Array.from(inventoryBtns).indexOf(document.activeElement);
+                    key = (index + 1).toString();
+                    break;
+                default: key = '';
+            }
+            
+            if (key) {
+                console.log(`Sending key press: ${key}`);
+            }
+        }
+        
+        function sendButtonRelease(buttonId) {
+            console.log(`Button released: ${buttonId}`);
+        }
+        
+        // Connect buttons to WebSocket (simulated)
+        function connectButtonsToKeyboard() {
+            if (connectionType !== 'controller') return;
+            
+            document.addEventListener('keydown', (e) => {
+                console.log('Key pressed on computer:', e.key);
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                console.log('Key released on computer:', e.key);
+            });
+        }
+        
+        // Initial setup
+        document.addEventListener('DOMContentLoaded', () => {
+            // Prevent context menu on long press (mobile)
+            document.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+            });
+        });
+    </script>
+</body>
+</html>
+
+
+
